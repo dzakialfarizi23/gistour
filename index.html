@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: linear-gradient(135deg,#0d2b1e 0%,#1a3d2b 50%,#1e4d35 100%);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    font-family: 'Segoe UI', Georgia, sans-serif;
+  }
+  .phone {
+    width: 390px; height: 844px;
+    background: #fff; border-radius: 54px;
+    box-shadow: 0 0 0 2px #333, 0 0 0 4px #555, 0 40px 80px rgba(0,0,0,.7),
+                inset 0 0 0 2px #111;
+    position: relative; overflow: hidden;
+    display:flex; flex-direction:column;
+    flex-shrink: 0;
+  }
+  .notch {
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:130px; height:34px; background:#111; border-radius:0 0 20px 20px; z-index:999;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .notch-camera { width:12px; height:12px; background:#222; border-radius:50%; border:2px solid #333; }
+  .status-bar {
+    height:44px; background:inherit; display:flex; align-items:flex-end;
+    justify-content:space-between; padding:0 24px 6px; font-size:12px;
+    font-weight:600; position:relative; z-index:10; flex-shrink:0; color:#fff;
+  }
+  .status-icons { display:flex; gap:4px; align-items:center; }
+  .screen { flex:1; overflow:hidden; position:relative; display:flex; flex-direction:column; }
+  .page { position:absolute; inset:0; overflow-y:auto; overflow-x:hidden;
+    display:flex; flex-direction:column; transition: opacity .35s, transform .35s; }
+  .page.hidden { opacity:0; pointer-events:none; transform:translateX(30px); }
+  .bottom-nav {
+    height:72px; background:#fff; border-top:1px solid #eee;
+    display:flex; align-items:center; justify-content:space-around;
+    flex-shrink:0; position:relative; z-index:50;
+  }
+  .nav-item { display:flex; flex-direction:column; align-items:center;
+    gap:2px; cursor:pointer; padding:6px 12px; border-radius:12px; transition:.2s; }
+  .nav-item .nav-icon { font-size:22px; }
+  .nav-item .nav-label { font-size:10px; color:#aaa; font-weight:500; }
+  .nav-item.active .nav-label { color:#2D6A4F; font-weight:700; }
+  .nav-item.active { background:rgba(45,106,79,.08); }
+  :root { --green:#2D6A4F; --dark-green:#1B4332; --light-green:#52B788; }
+
+  /* LOGIN */
+  #page-login { background: linear-gradient(160deg,#1B4332,#2D6A4F,#52B788); }
+  .login-logo-wrap { display:flex; flex-direction:column; align-items:center; padding-top:60px; gap:10px; }
+  .login-logo { width:90px; height:90px; background:rgba(255,255,255,.15); border-radius:28px; border:1.5px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; font-size:46px; }
+  .login-title { color:#fff; font-size:32px; font-weight:700; letter-spacing:1px; }
+  .login-sub { color:rgba(255,255,255,.75); font-size:14px; }
+  .login-card { background:#fff; border-radius:24px; margin:28px 20px 0; padding:24px; box-shadow:0 8px 30px rgba(0,0,0,.2); }
+  .login-card h2 { font-size:20px; font-weight:700; color:#1B4332; }
+  .login-card p { font-size:13px; color:#aaa; margin-top:3px; }
+  .input-label { font-size:13px; font-weight:600; color:#333; margin:16px 0 6px; display:block; }
+  .input-wrap { background:#F8F9F4; border-radius:12px; border:1px solid rgba(0,0,0,.08); display:flex; align-items:center; padding:0 14px; gap:8px; }
+  .input-wrap input { border:none; background:none; padding:14px 0; font-size:14px; color:#333; flex:1; outline:none; font-family:inherit; }
+  .input-wrap .ico { color:#2D6A4F; font-size:18px; }
+  .input-wrap .toggle { cursor:pointer; color:#aaa; font-size:16px; }
+  .forgot { text-align:right; font-size:12px; color:#2D6A4F; cursor:pointer; margin-top:4px; }
+  .btn-primary { width:100%; padding:15px; background:#2D6A4F; color:#fff; border:none; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; margin-top:16px; font-family:inherit; transition:.2s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn-primary:hover { background:#1B4332; }
+  .register-link { text-align:center; font-size:13px; color:#aaa; margin-top:14px; }
+  .register-link span { color:#2D6A4F; font-weight:700; cursor:pointer; }
+  .error-msg { background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:10px 12px; font-size:12px; color:#b91c1c; margin-top:10px; display:none; align-items:center; gap:6px; }
+  .demo-box { background:rgba(255,255,255,.12); border-radius:14px; margin:16px 20px 20px; padding:14px 16px; border:1px solid rgba(255,255,255,.2); }
+  .demo-box .demo-title { color:#fff; font-weight:700; font-size:13px; margin-bottom:6px; }
+  .demo-box p { font-size:12px; color:rgba(255,255,255,.7); }
+  .demo-box strong { color:#fff; }
+
+  /* SPLASH */
+  #page-splash { background:linear-gradient(160deg,#1B4332,#2D6A4F,#52B788); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:16px; }
+  .splash-logo { width:100px; height:100px; background:rgba(255,255,255,.15); border-radius:30px; border:1.5px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; font-size:52px; animation:fadeSlideUp .8s ease both; }
+  .splash-title { color:#fff; font-size:36px; font-weight:700; letter-spacing:1.5px; animation:fadeSlideUp .8s .1s ease both; }
+  .splash-sub { color:rgba(255,255,255,.8); font-size:15px; animation:fadeSlideUp .8s .2s ease both; }
+  .spinner { width:36px; height:36px; border:3px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin 1s linear infinite; margin-top:32px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes fadeSlideUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+
+  /* BERANDA */
+  #page-beranda { background:#F8F9F4; }
+  .beranda-header { background:linear-gradient(135deg,#1B4332,#2D6A4F); border-radius:0 0 28px 28px; padding:50px 20px 24px; }
+  .beranda-top { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .beranda-top h1 { color:#fff; font-size:20px; font-weight:700; line-height:1.2; }
+  .beranda-top small { color:rgba(255,255,255,.6); font-size:11px; }
+  .beranda-top .bell { color:rgba(255,255,255,.8); font-size:20px; margin-left:auto; cursor:pointer; }
+  .search-bar { background:#fff; border-radius:14px; display:flex; align-items:center; padding:4px 14px; gap:8px; box-shadow:0 4px 12px rgba(0,0,0,.12); }
+  .search-bar input { border:none; background:none; padding:10px 0; font-size:14px; color:#333; flex:1; outline:none; font-family:inherit; }
+  .search-bar .s-ico { color:#2D6A4F; font-size:18px; }
+  .stats-row { display:flex; gap:12px; padding:16px 20px 0; }
+  .stat-card { flex:1; background:#fff; border-radius:14px; padding:12px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .stat-card .s-emoji { font-size:20px; }
+  .stat-card .s-val { font-size:16px; font-weight:700; color:#1B4332; display:block; }
+  .stat-card .s-lbl { font-size:10px; color:#aaa; }
+  .section-header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px 8px; }
+  .section-title { font-size:15px; font-weight:700; color:#1B4332; }
+  .see-all { font-size:12px; color:#2D6A4F; font-weight:600; cursor:pointer; }
+  .kat-row { display:flex; justify-content:space-around; padding:0 16px 4px; }
+  .kat-item { display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; }
+  .kat-ico { width:54px; height:54px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:24px; transition:.2s; }
+  .kat-ico:hover { transform:scale(1.08); }
+  .kat-lbl { font-size:11px; color:#555; }
+
+  /* WISATA CARD */
+  .wisata-card { background:#fff; border-radius:18px; display:flex; align-items:stretch; box-shadow:0 4px 14px rgba(0,0,0,.07); overflow:hidden; cursor:pointer; transition:.2s; }
+  .wisata-card:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  .wisata-card .wc-thumb { width:88px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:38px; }
+  .wisata-card .wc-body { flex:1; padding:12px 12px 12px 4px; }
+  .wisata-card .wc-name { font-size:14px; font-weight:700; color:#1B4332; line-height:1.3; }
+  .wisata-card .wc-meta { font-size:11px; color:#aaa; margin-top:2px; display:flex; gap:4px; align-items:center; }
+  .wc-row { display:flex; align-items:center; justify-content:space-between; margin-top:6px; }
+  .wc-price { font-size:12px; font-weight:700; color:#2D6A4F; }
+  .wc-rating { font-size:11px; color:#aaa; display:flex; align-items:center; gap:2px; }
+  .stars { color:#FFC107; font-size:11px; }
+
+  /* WISATA LIST */
+  #page-wisata { background:#F8F9F4; }
+  .page-appbar { background:#2D6A4F; padding:50px 16px 14px; display:flex; align-items:center; gap:10px; }
+  .page-appbar h2 { color:#fff; font-size:17px; font-weight:700; flex:1; }
+  .filter-btn { color:#fff; font-size:20px; cursor:pointer; background:none; border:none; }
+  .chip-row { display:flex; gap:8px; padding:10px 16px; overflow-x:auto; }
+  .chip-row::-webkit-scrollbar { display:none; }
+  .chip { padding:6px 14px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; white-space:nowrap; border:1px solid #ccc; background:#fff; color:#555; transition:.2s; flex-shrink:0; }
+  .chip.active { background:#2D6A4F; color:#fff; border-color:#2D6A4F; }
+  .count-label { font-size:12px; color:#aaa; padding:0 16px 8px; }
+
+  /* PETA */
+  #page-peta { background:#F8F9F4; }
+  .map-container { flex:1; background:linear-gradient(160deg,#2d6a4f22,#52b78822); position:relative; overflow:hidden; min-height:400px; }
+  .map-pin { position:absolute; cursor:pointer; transform:translate(-50%,-100%); display:flex; flex-direction:column; align-items:center; gap:2px; transition:.2s; z-index:5; }
+  .map-pin:hover { transform:translate(-50%,-110%); z-index:10; }
+  .map-pin .pin-emoji { font-size:22px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+  .map-pin .pin-label { background:#fff; border-radius:6px; padding:2px 6px; font-size:10px; font-weight:700; color:#1B4332; box-shadow:0 2px 6px rgba(0,0,0,.15); white-space:nowrap; max-width:90px; overflow:hidden; text-overflow:ellipsis; }
+  .map-pin.selected .pin-label { background:#2D6A4F; color:#fff; }
+  .map-controls { position:absolute; right:12px; bottom:12px; display:flex; flex-direction:column; gap:6px; }
+  .map-ctrl-btn { width:38px; height:38px; background:#fff; border:none; border-radius:10px; font-size:18px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.15); display:flex; align-items:center; justify-content:center; color:#2D6A4F; }
+  .map-label { position:absolute; top:12px; left:12px; background:rgba(255,255,255,.9); border-radius:10px; padding:4px 10px; font-size:12px; font-weight:700; color:#1B4332; }
+  .map-info-card { background:#fff; margin:10px; border-radius:16px; padding:12px; box-shadow:0 4px 16px rgba(0,0,0,.1); display:none; }
+  .map-info-card.show { display:flex; gap:10px; align-items:center; }
+  .map-list { padding:8px 10px; overflow-x:auto; display:flex; gap:8px; }
+  .map-list::-webkit-scrollbar { display:none; }
+  .map-mini-card { background:#fff; border-radius:14px; padding:10px; width:130px; flex-shrink:0; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.07); transition:.2s; }
+  .map-mini-card:hover { transform:scale(1.03); }
+
+  /* TENTANG */
+  #page-tentang { background:#F8F9F4; }
+  .tentang-header { height:170px; background:linear-gradient(135deg,#1B4332,#52B788); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px; padding-top:40px; }
+  .tentang-header span { font-size:56px; }
+  .tentang-header h2 { color:#fff; font-size:16px; font-weight:600; }
+  .info-card { background:#fff; border-radius:16px; padding:16px; margin:0 16px 12px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+  .info-card h3 { font-size:14px; font-weight:700; color:#1B4332; margin-bottom:6px; }
+  .info-card p { font-size:13px; color:#666; line-height:1.7; white-space:pre-line; }
+  .bangga-card { background:linear-gradient(135deg,#1B4332,#2D6A4F); border-radius:16px; padding:24px; margin:0 16px 20px; text-align:center; }
+  .bangga-card span { font-size:36px; }
+  .bangga-card h3 { color:#fff; font-size:18px; font-weight:700; margin:8px 0 4px; }
+  .bangga-card p { color:rgba(255,255,255,.7); font-size:13px; }
+  .bangga-card .ver { color:rgba(255,255,255,.4); font-size:12px; margin-top:8px; }
+
+  /* DETAIL */
+  #page-detail { background:#F8F9F4; }
+  .detail-hero { height:220px; display:flex; align-items:center; justify-content:center; position:relative; flex-shrink:0; }
+  .detail-hero .emoji { font-size:80px; z-index:2; }
+  .detail-back { position:absolute; top:50px; left:12px; z-index:10; width:34px; height:34px; background:rgba(0,0,0,.25); border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#fff; font-size:16px; }
+  .detail-fav { position:absolute; top:50px; right:12px; z-index:10; width:34px; height:34px; background:rgba(0,0,0,.25); border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px; transition:.2s; }
+  .detail-body { padding:18px; flex:1; overflow-y:auto; }
+  .detail-name { font-size:21px; font-weight:700; color:#1B4332; line-height:1.3; }
+  .detail-kat-badge { display:inline-block; padding:4px 12px; border-radius:10px; font-size:12px; font-weight:700; margin-left:8px; vertical-align:middle; }
+  .detail-rating { display:flex; align-items:center; gap:6px; margin:8px 0; }
+  .divider { height:1px; background:#eee; margin:14px 0; }
+  .info-row { display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; }
+  .info-row .info-ico { font-size:18px; margin-top:1px; flex-shrink:0; }
+  .info-row .info-content { flex:1; }
+  .info-row .info-lbl { font-size:11px; color:#aaa; font-weight:600; }
+  .info-row .info-val { font-size:13px; color:#444; line-height:1.4; }
+  .section-sub { font-size:15px; font-weight:700; color:#1B4332; margin:12px 0 8px; }
+  .fasilitas-wrap { display:flex; flex-wrap:wrap; gap:8px; }
+  .fas-chip { padding:6px 12px; border-radius:10px; font-size:12px; font-weight:600; background:rgba(45,106,79,.1); color:#2D6A4F; border:1px solid rgba(45,106,79,.2); }
+  .review-summary { display:flex; align-items:center; gap:16px; padding:12px; background:#fff; border-radius:14px; margin-bottom:12px; box-shadow:0 2px 6px rgba(0,0,0,.05); }
+  .review-big-num { font-size:36px; font-weight:700; color:#1B4332; line-height:1; }
+  .review-big-stars { color:#FFC107; font-size:18px; }
+  .bar-row { display:flex; align-items:center; gap:6px; margin-bottom:3px; font-size:11px; color:#aaa; }
+  .bar-track { flex:1; background:#eee; border-radius:4px; height:7px; overflow:hidden; }
+  .bar-fill { height:100%; background:#2D6A4F; border-radius:4px; }
+  .review-form { background:#fff; border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 6px rgba(0,0,0,.05); }
+  .star-select { display:flex; gap:6px; margin-bottom:10px; }
+  .star-select span { font-size:28px; cursor:pointer; opacity:.3; transition:.15s; }
+  .star-select span.lit { opacity:1; }
+  .review-textarea { width:100%; border:none; background:#F8F9F4; border-radius:12px; padding:12px; font-size:13px; color:#333; outline:none; resize:none; font-family:inherit; min-height:72px; }
+  .btn-submit { width:100%; padding:13px; background:#2D6A4F; color:#fff; border:none; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer; margin-top:10px; font-family:inherit; transition:.2s; }
+  .btn-submit:hover { background:#1B4332; }
+  .review-item { background:#fff; border-radius:14px; padding:12px; margin-bottom:10px; box-shadow:0 2px 6px rgba(0,0,0,.05); }
+  .review-item-top { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .review-avatar { width:34px; height:34px; border-radius:50%; background:rgba(45,106,79,.15); color:#2D6A4F; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; }
+  .review-name { font-weight:700; font-size:13px; color:#1B4332; }
+  .review-date { font-size:10px; color:#bbb; }
+  .review-text { font-size:13px; color:#666; line-height:1.6; }
+
+  /* ===== MAPS PAGE ===== */
+  #page-maps { background:#F8F9F4; }
+  .maps-appbar { background:#2D6A4F; padding:50px 16px 14px; display:flex; align-items:center; gap:12px; }
+  .maps-appbar .back-ico { color:#fff; font-size:20px; cursor:pointer; }
+  .maps-appbar h2 { color:#fff; font-size:16px; font-weight:700; flex:1; line-height:1.2; }
+  .maps-appbar small { color:rgba(255,255,255,.7); font-size:11px; }
+
+  .maps-full { flex:1; position:relative; overflow:hidden; background:#e8f4e8; }
+  .maps-svg { width:100%; height:100%; }
+
+  /* Animated route path */
+  .route-path { stroke-dasharray:1000; stroke-dashoffset:1000; animation:drawRoute 2.5s ease forwards; }
+  @keyframes drawRoute { to { stroke-dashoffset:0; } }
+
+  /* Lokasi saya dot */
+  .my-loc-pulse { animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;r:8} 50%{opacity:.6;r:11} }
+
+  .maps-bottom { background:#fff; border-radius:20px 20px 0 0; box-shadow:0 -4px 20px rgba(0,0,0,.1); flex-shrink:0; }
+  .maps-dest-header { padding:14px 16px 10px; display:flex; align-items:center; gap:10px; }
+  .maps-dest-thumb { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; }
+  .maps-dest-info { flex:1; }
+  .maps-dest-name { font-size:15px; font-weight:700; color:#1B4332; }
+  .maps-dest-sub { font-size:11px; color:#aaa; margin-top:1px; }
+
+  .route-stats { display:flex; gap:0; border-top:1px solid #f0f0f0; border-bottom:1px solid #f0f0f0; }
+  .route-stat-item { flex:1; text-align:center; padding:12px 8px; }
+  .route-stat-item:not(:last-child) { border-right:1px solid #f0f0f0; }
+  .route-stat-val { font-size:18px; font-weight:700; color:#1B4332; }
+  .route-stat-lbl { font-size:10px; color:#aaa; margin-top:2px; }
+
+  .route-steps { padding:12px 16px 6px; max-height:180px; overflow-y:auto; }
+  .route-steps::-webkit-scrollbar { width:3px; }
+  .route-steps::-webkit-scrollbar-thumb { background:#ccc; border-radius:3px; }
+  .route-step { display:flex; align-items:flex-start; gap:10px; padding:8px 0; position:relative; }
+  .route-step:not(:last-child)::after { content:''; position:absolute; left:14px; top:32px; width:2px; height:calc(100% - 16px); background:#e0e0e0; }
+  .step-dot { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+  .step-dot.start { background:rgba(45,106,79,.15); color:#2D6A4F; }
+  .step-dot.road { background:rgba(33,150,243,.12); color:#1565C0; }
+  .step-dot.dest { background:rgba(244,67,54,.12); color:#c62828; }
+  .step-text { flex:1; }
+  .step-title { font-size:13px; font-weight:600; color:#333; }
+  .step-dist { font-size:11px; color:#aaa; margin-top:1px; }
+
+  .btn-mulai-rute { display:block; margin:10px 16px 14px; padding:14px; background:linear-gradient(135deg,#2D6A4F,#52B788); color:#fff; border:none; border-radius:14px; font-size:15px; font-weight:700; text-align:center; cursor:pointer; font-family:inherit; }
+  .btn-mulai-rute:active { opacity:.85; }
+
+  /* Tombol Lihat Peta di detail */
+  .btn-peta { display:flex; align-items:center; justify-content:center; gap:8px; padding:13px; background:rgba(45,106,79,.1); color:#2D6A4F; border:1.5px solid rgba(45,106,79,.3); border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; transition:.2s; width:100%; margin-top:10px; }
+  .btn-peta:hover { background:rgba(45,106,79,.18); }
+
+  /* ROUTE LOADING OVERLAY */
+  .route-loading { position:absolute; inset:0; background:rgba(255,255,255,.85); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; z-index:20; border-radius:0 0 20px 20px; }
+  .route-loading .sp { width:36px; height:36px; border:3px solid rgba(45,106,79,.2); border-top-color:#2D6A4F; border-radius:50%; animation:spin 1s linear infinite; }
+  .route-loading p { font-size:13px; color:#2D6A4F; font-weight:600; }
+
+  /* Toast notif */
+  .toast { position:absolute; bottom:100px; left:50%; transform:translateX(-50%); background:#1B4332; color:#fff; border-radius:12px; padding:10px 18px; font-size:13px; font-weight:600; white-space:nowrap; z-index:400; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .toast.show { opacity:1; }
+
+  /* Search results */
+  #search-results { padding:12px 20px; }
+  #search-results .sr-title { font-size:14px; font-weight:700; color:#1B4332; margin-bottom:10px; }
+  #search-no { text-align:center; color:#aaa; font-size:14px; padding:20px 0; display:none; }
+
+  .page::-webkit-scrollbar { width:4px; }
+  .page::-webkit-scrollbar-track { background:transparent; }
+  .page::-webkit-scrollbar-thumb { background:#ccc; border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"><div class="notch-camera"></div></div>
+  <div class="status-bar" id="status-bar">
+    <span id="status-time">9:41</span>
+    <div class="status-icons"><span>▮▮▮</span><span>📶</span><span>🔋</span></div>
+  </div>
+  <div class="screen">
+
+    <!-- SPLASH -->
+    <div class="page" id="page-splash">
+      <div class="splash-logo">🏡</div>
+      <div class="splash-title">GisTour</div>
+      <div class="splash-sub">Jelajahi Wisata Gisting, Tanggamus</div>
+      <div class="spinner"></div>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="page hidden" id="page-login">
+      <div class="login-logo-wrap">
+        <div class="login-logo">🏡</div>
+        <div class="login-title">GisTour</div>
+        <div class="login-sub">Wisata Gisting, Tanggamus</div>
+      </div>
+      <div class="login-card">
+        <h2>Selamat Datang 👋</h2>
+        <p>Masuk untuk menjelajahi wisata Gisting</p>
+        <label class="input-label">Email</label>
+        <div class="input-wrap">
+          <span class="ico">✉️</span>
+          <input type="email" id="login-email" placeholder="contoh@email.com">
+        </div>
+        <label class="input-label">Password</label>
+        <div class="input-wrap">
+          <span class="ico">🔒</span>
+          <input type="password" id="login-pass" placeholder="••••••••">
+          <span class="toggle" onclick="togglePass()">👁️</span>
+        </div>
+        <div class="forgot">Lupa password?</div>
+        <div class="error-msg" id="login-error"><span>⚠️</span><span id="login-error-text"></span></div>
+        <button class="btn-primary" onclick="doLogin()"><span id="login-btn-text">Masuk</span></button>
+        <div class="register-link">Belum punya akun? <span onclick="alert('Fitur daftar tersedia di versi penuh!')">Daftar Sekarang</span></div>
+      </div>
+      <div class="demo-box">
+        <div class="demo-title">ℹ️ Akun Demo</div>
+        <p>Email: <strong>tes123@gmail.com</strong></p>
+        <p>Password: <strong>tes123</strong></p>
+      </div>
+    </div>
+
+    <!-- BERANDA -->
+    <div class="page hidden" id="page-beranda">
+      <div class="beranda-header">
+        <div class="beranda-top">
+          <span style="font-size:28px">🏡</span>
+          <div><h1>GisTour</h1><small>Gisting, Tanggamus, Lampung</small></div>
+          <span class="bell">🔔</span>
+        </div>
+        <div class="search-bar">
+          <span class="s-ico">🔍</span>
+          <input type="text" id="beranda-search" placeholder="Cari wisata di Gisting..." oninput="berandaSearch(this.value)">
+        </div>
+      </div>
+      <div id="search-results" style="display:none">
+        <div class="sr-title" id="search-label"></div>
+        <div id="search-no">Tidak ditemukan 🔍</div>
+        <div id="search-cards"></div>
+      </div>
+      <div id="beranda-main">
+        <div class="stats-row">
+          <div class="stat-card"><div class="s-emoji">🗺️</div><span class="s-val">6</span><div class="s-lbl">Destinasi</div></div>
+          <div class="stat-card"><div class="s-emoji">🏷️</div><span class="s-val">4</span><div class="s-lbl">Kategori</div></div>
+          <div class="stat-card"><div class="s-emoji">⭐</div><span class="s-val">4.7</span><div class="s-lbl">Rating</div></div>
+        </div>
+        <div class="section-header"><span class="section-title">Kategori</span></div>
+        <div class="kat-row">
+          <div class="kat-item" onclick="goWisataKat('Semua')"><div class="kat-ico" style="background:rgba(45,106,79,.12);border:1px solid rgba(45,106,79,.2)">🗂️</div><span class="kat-lbl">Semua</span></div>
+          <div class="kat-item" onclick="goWisataKat('Alam')"><div class="kat-ico" style="background:rgba(56,142,60,.12);border:1px solid rgba(56,142,60,.2)">🌿</div><span class="kat-lbl">Alam</span></div>
+          <div class="kat-item" onclick="goWisataKat('Budaya')"><div class="kat-ico" style="background:rgba(230,81,0,.12);border:1px solid rgba(230,81,0,.2)">🏛️</div><span class="kat-lbl">Budaya</span></div>
+          <div class="kat-item" onclick="goWisataKat('Pantai')"><div class="kat-ico" style="background:rgba(0,131,143,.12);border:1px solid rgba(0,131,143,.2)">🏖️</div><span class="kat-lbl">Pantai</span></div>
+          <div class="kat-item" onclick="goWisataKat('Agrowisata')"><div class="kat-ico" style="background:rgba(106,27,154,.12);border:1px solid rgba(106,27,154,.2)">🌱</div><span class="kat-lbl">Agro</span></div>
+        </div>
+        <div class="section-header">
+          <span class="section-title">Rekomendasi Wisata</span>
+          <span class="see-all" onclick="switchTab(1)">Lihat semua</span>
+        </div>
+        <div id="rekomendasi-list" style="padding:0 20px 80px"></div>
+      </div>
+    </div>
+
+    <!-- WISATA LIST -->
+    <div class="page hidden" id="page-wisata">
+      <div class="page-appbar">
+        <h2>Daftar Wisata</h2>
+        <button class="filter-btn" onclick="openFilter()">⚙️</button>
+      </div>
+      <div style="padding:12px 16px 0">
+        <div class="search-bar" style="box-shadow:0 2px 8px rgba(0,0,0,.07)">
+          <span class="s-ico">🔍</span>
+          <input type="text" id="wisata-search" placeholder="Cari wisata atau lokasi..." oninput="renderWisata()">
+        </div>
+      </div>
+      <div class="chip-row" id="kat-chips"></div>
+      <div class="count-label" id="wisata-count"></div>
+      <div style="flex:1; overflow-y:auto; padding:4px 16px 20px" id="wisata-list"></div>
+    </div>
+
+    <!-- PETA TAB -->
+    <div class="page hidden" id="page-peta">
+      <div class="page-appbar" style="padding-bottom:10px"><h2>Peta Wisata Gisting</h2></div>
+      <div style="flex:1; display:flex; flex-direction:column; overflow:hidden">
+        <div class="map-container" id="map-container" style="flex:1">
+          <svg class="map-grid" width="100%" height="100%">
+            <defs>
+              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(45,106,79,.15)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#grid)"/>
+            <path d="M50,200 Q200,150 350,180 Q400,200 390,300" stroke="rgba(45,106,79,.25)" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M10,300 Q150,280 350,320" stroke="rgba(45,106,79,.2)" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M180,50 Q170,200 160,380" stroke="rgba(45,106,79,.2)" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <ellipse cx="220" cy="200" rx="40" ry="20" fill="rgba(21,101,192,.15)"/>
+            <ellipse cx="300" cy="120" rx="60" ry="30" fill="rgba(56,142,60,.08)"/>
+            <ellipse cx="100" cy="320" rx="50" ry="25" fill="rgba(56,142,60,.06)"/>
+          </svg>
+          <div class="map-label">Gisting, Tanggamus</div>
+          <div id="map-pins"></div>
+          <div class="map-controls">
+            <button class="map-ctrl-btn">+</button>
+            <button class="map-ctrl-btn">−</button>
+            <button class="map-ctrl-btn">📍</button>
+          </div>
+        </div>
+        <div class="map-info-card" id="map-info">
+          <div id="map-info-thumb" style="width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0"></div>
+          <div style="flex:1">
+            <div id="map-info-name" style="font-weight:700;font-size:13px;color:#1B4332"></div>
+            <div id="map-info-lokasi" style="font-size:11px;color:#aaa;margin-top:1px"></div>
+            <div id="map-info-harga" style="font-weight:700;color:#2D6A4F;font-size:12px;margin-top:3px"></div>
+          </div>
+          <button onclick="openMapsPage(currentMapPin)" style="background:#2D6A4F;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-size:12px;cursor:pointer;font-weight:700">Rute ➤</button>
+        </div>
+        <div class="map-list" id="map-mini-list"></div>
+      </div>
+    </div>
+
+    <!-- TENTANG -->
+    <div class="page hidden" id="page-tentang">
+      <div class="tentang-header"><span>🏡</span><h2>Tentang GisTour</h2></div>
+      <div style="padding-top:16px">
+        <div class="info-card"><h3>🌿 Tentang GisTour</h3><p>GisTour adalah aplikasi mobile berbasis GIS untuk membantu wisatawan menemukan destinasi wisata di wilayah Gisting, Tanggamus, Lampung.</p></div>
+        <div class="info-card"><h3>🎯 Misi Kami</h3><p>Memudahkan wisatawan memilih destinasi yang sesuai kebutuhan, sekaligus membantu promosi desa wisata Gisting agar semakin dikenal luas.</p></div>
+        <div class="info-card"><h3>📋 Fitur Aplikasi</h3><p>• Daftar wisata lengkap dengan kategori
+• Detail wisata: lokasi, fasilitas, jam buka
+• Peta lokasi interaktif dengan rute simulasi
+• Filter berdasarkan kategori
+• Rating & ulasan pengunjung
+• Pencarian cepat</p></div>
+        <div class="bangga-card"><span>🇮🇩</span><h3>Bangga Produk Lokal</h3><p>Mendukung pariwisata desa Gisting</p><div class="ver">Versi 1.1.0</div></div>
+      </div>
+    </div>
+
+    <!-- DETAIL PAGE -->
+    <div class="page hidden" id="page-detail">
+      <div id="detail-hero" class="detail-hero">
+        <div class="detail-back" onclick="goBack()">←</div>
+        <div class="detail-fav" id="fav-btn" onclick="toggleFav()">🤍</div>
+        <span id="detail-emoji" class="emoji"></span>
+      </div>
+      <div class="detail-body" id="detail-content"></div>
+    </div>
+
+    <!-- ===== MAPS PAGE ===== -->
+    <div class="page hidden" id="page-maps">
+      <div class="maps-appbar">
+        <span class="back-ico" onclick="goBack()">←</span>
+        <div>
+          <h2 id="maps-title">Peta Lokasi</h2>
+          <small id="maps-sub">Menuju destinasi wisata</small>
+        </div>
+      </div>
+
+      <!-- Map area -->
+      <div class="maps-full" id="maps-full">
+        <svg id="maps-svg" class="maps-svg" viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background terrain -->
+          <rect width="360" height="320" fill="#e8f5e9"/>
+          <!-- Grid -->
+          <defs>
+            <pattern id="mgrid" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(76,175,80,.15)" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="360" height="320" fill="url(#mgrid)"/>
+          <!-- Terrain features -->
+          <ellipse cx="80" cy="80" rx="70" ry="45" fill="#c8e6c9" opacity="0.6"/>
+          <ellipse cx="280" cy="60" rx="60" ry="40" fill="#c8e6c9" opacity="0.5"/>
+          <ellipse cx="310" cy="250" rx="50" ry="35" fill="#c8e6c9" opacity="0.4"/>
+          <!-- Water / sungai -->
+          <path d="M0,160 Q60,145 120,155 Q180,165 240,155 Q290,148 360,160" stroke="#81d4fa" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.7"/>
+          <path d="M0,163 Q60,148 120,158 Q180,168 240,158 Q290,151 360,163" stroke="#b3e5fc" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.5"/>
+          <!-- Jalan utama -->
+          <path d="M30,200 Q100,190 180,195 Q260,200 330,185" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <path d="M30,200 Q100,190 180,195 Q260,200 330,185" stroke="#bdbdbd" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="14,6"/>
+          <!-- Jalan kecil -->
+          <path d="M180,50 L175,195" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M180,50 L175,195" stroke="#bdbdbd" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="10,5"/>
+          <path d="M175,195 L170,280" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M175,195 L170,280" stroke="#bdbdbd" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="10,5"/>
+          <!-- Label area -->
+          <text x="50" y="75" font-size="9" fill="#4CAF50" font-weight="bold" opacity="0.7">Bukit Gisting</text>
+          <text x="255" y="55" font-size="9" fill="#4CAF50" font-weight="bold" opacity="0.7">Kawasan Wisata</text>
+          <text x="120" y="152" font-size="8" fill="#039be5" opacity="0.8">Sungai Way Semaka</text>
+          <text x="50" y="195" font-size="8" fill="#757575">Jl. Raya Gisting</text>
+          <!-- Akan diisi JS: route path + pins -->
+          <g id="route-layer"></g>
+          <g id="pin-layer"></g>
+        </svg>
+
+        <!-- Route loading -->
+        <div class="route-loading" id="route-loading" style="display:none">
+          <div class="sp"></div>
+          <p id="route-loading-text">Mencari rute terbaik...</p>
+        </div>
+      </div>
+
+      <!-- Bottom panel -->
+      <div class="maps-bottom" id="maps-bottom">
+        <div class="maps-dest-header">
+          <div class="maps-dest-thumb" id="maps-dest-thumb"></div>
+          <div class="maps-dest-info">
+            <div class="maps-dest-name" id="maps-dest-name">-</div>
+            <div class="maps-dest-sub" id="maps-dest-sub">-</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:#aaa">Tiket</div>
+            <div id="maps-dest-price" style="font-size:13px;font-weight:700;color:#2D6A4F">-</div>
+          </div>
+        </div>
+
+        <div class="route-stats" id="route-stats" style="display:none">
+          <div class="route-stat-item">
+            <div class="route-stat-val" id="stat-jarak">-</div>
+            <div class="route-stat-lbl">Jarak</div>
+          </div>
+          <div class="route-stat-item">
+            <div class="route-stat-val" id="stat-waktu">-</div>
+            <div class="route-stat-lbl">Estimasi</div>
+          </div>
+          <div class="route-stat-item">
+            <div class="route-stat-val" id="stat-kondisi">-</div>
+            <div class="route-stat-lbl">Kondisi Jalan</div>
+          </div>
+        </div>
+
+        <div class="route-steps" id="route-steps" style="display:none"></div>
+
+        <button class="btn-mulai-rute" id="btn-rute" onclick="startRoute()">🗺️ Tampilkan Rute</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+  </div><!-- /screen -->
+
+  <div class="bottom-nav" id="bottom-nav" style="display:none">
+    <div class="nav-item active" id="nav-0" onclick="switchTab(0)"><span class="nav-icon">🏠</span><span class="nav-label">Beranda</span></div>
+    <div class="nav-item" id="nav-1" onclick="switchTab(1)"><span class="nav-icon">🧭</span><span class="nav-label">Wisata</span></div>
+    <div class="nav-item" id="nav-2" onclick="switchTab(2)"><span class="nav-icon">🗺️</span><span class="nav-label">Peta</span></div>
+    <div class="nav-item" id="nav-3" onclick="switchTab(3)"><span class="nav-icon">ℹ️</span><span class="nav-label">Tentang</span></div>
+  </div>
+</div>
+
+<script>
+const dataWisata = [
+  {
+    id:'1', nama:'Water Dam Pekon Landbaw', kategori:'Alam',
+    harga:'Rp 15.000', hargaAngka:15000,
+    lokasi:'Pekon Landbaw, Kec. Gisting, Kab. Tanggamus',
+    deskripsi:'Bendungan dengan air yang sangat bening, jernih, dan banyak ikan, menjadikannya viral sebagai "aquarium alami". Sangat cocok untuk bersantai menikmati keindahan alam Gisting.',
+    emoji:'🌊', warna:'#1565C0', warnaLight:'rgba(21,101,192,.12)',
+    fasilitas:['Parkir Luas','Kuliner','Toilet','Spot Foto'],
+    rating:4.7, jamBuka:'07.00 – 17.00 WIB',
+    mapX:55, mapY:52,
+    pinX:210, pinY:100,
+    rute: {
+      jarak:'4.2 km', waktu:'12 menit', kondisi:'Baik',
+      steps:[
+        {icon:'📍', type:'start', title:'Lokasi Anda Saat Ini', dist:'Titik keberangkatan'},
+        {icon:'↗️', type:'road', title:'Ambil Jl. Raya Gisting ke arah Utara', dist:'± 1.2 km'},
+        {icon:'↪️', type:'road', title:'Belok kanan ke Jl. Pekon Landbaw', dist:'± 2.1 km'},
+        {icon:'⬆️', type:'road', title:'Lurus melewati Jembatan Way Semaka', dist:'± 0.7 km'},
+        {icon:'🏁', type:'dest', title:'Tiba di Water Dam Pekon Landbaw', dist:'Sampai tujuan'},
+      ],
+      routePoints: [[40,260],[80,195],[150,195],[160,155],[210,100]]
+    },
+    ulasan:[{nama:'Siti Rahma',rating:5,komentar:'Airnya jernih banget!',tanggal:'12 Mei 2024'},{nama:'Andi Saputra',rating:4,komentar:'Pemandangannya indah.',tanggal:'5 Mei 2024'}]
+  },
+  {
+    id:'2', nama:'Kebun Anggur Gisting', kategori:'Agrowisata',
+    harga:'Rp 20.000', hargaAngka:20000,
+    lokasi:'Kec. Gisting, Kabupaten Tanggamus, Lampung',
+    deskripsi:'Perkebunan anggur dengan lebih dari 20 jenis anggur impor. Pengunjung bisa belajar budidaya dan membeli hasil panen.',
+    emoji:'🍇', warna:'#6A1B9A', warnaLight:'rgba(106,27,154,.12)',
+    fasilitas:['Kebun Anggur','Edukasi Budidaya','Penjualan Bibit','Spot Foto'],
+    rating:4.8, jamBuka:'06.30 – 17.30 WIB',
+    mapX:32, mapY:38,
+    pinX:110, pinY:75,
+    rute: {
+      jarak:'2.8 km', waktu:'8 menit', kondisi:'Baik',
+      steps:[
+        {icon:'📍', type:'start', title:'Lokasi Anda Saat Ini', dist:'Titik keberangkatan'},
+        {icon:'↖️', type:'road', title:'Menuju Jl. Raya Gisting ke Barat', dist:'± 0.9 km'},
+        {icon:'↪️', type:'road', title:'Belok kiri ke Jl. Agrowisata Gisting', dist:'± 1.5 km'},
+        {icon:'🏁', type:'dest', title:'Tiba di Kebun Anggur Gisting', dist:'Sampai tujuan'},
+      ],
+      routePoints: [[40,260],[60,200],[80,195],[90,130],[110,75]]
+    },
+    ulasan:[{nama:'Budi Santoso',rating:5,komentar:'Anggurnya manis-manis semua!',tanggal:'20 Apr 2024'}]
+  },
+  {
+    id:'3', nama:'Desa Wisata Sidokaton', kategori:'Budaya',
+    harga:'Rp 25.000', hargaAngka:25000,
+    lokasi:'Sidokaton, Gisting, Kabupaten Tanggamus',
+    deskripsi:'Desa yang menonjolkan potensi agrowisata, kesenian tradisional, dan budaya lokal khas Tanggamus.',
+    emoji:'🎨', warna:'#E65100', warnaLight:'rgba(230,81,0,.12)',
+    fasilitas:['Selfie Area','Area Parkir','Kuliner Lokal','Atraksi Budaya'],
+    rating:4.9, jamBuka:'08.00 – 18.00 WIB',
+    mapX:65, mapY:28,
+    pinX:260, pinY:60,
+    rute: {
+      jarak:'5.6 km', waktu:'16 menit', kondisi:'Cukup Baik',
+      steps:[
+        {icon:'📍', type:'start', title:'Lokasi Anda Saat Ini', dist:'Titik keberangkatan'},
+        {icon:'⬆️', type:'road', title:'Lurus di Jl. Raya Gisting ke Timur Laut', dist:'± 2.0 km'},
+        {icon:'↪️', type:'road', title:'Belok kanan ke Jl. Sidokaton', dist:'± 2.8 km'},
+        {icon:'↗️', type:'road', title:'Ikuti jalan desa ke arah bukit', dist:'± 0.6 km'},
+        {icon:'🏁', type:'dest', title:'Tiba di Desa Wisata Sidokaton', dist:'Sampai tujuan'},
+      ],
+      routePoints: [[40,260],[80,195],[175,195],[200,130],[250,85],[260,60]]
+    },
+    ulasan:[{nama:'Rizky Farhan',rating:5,komentar:'Budaya lokalnya sangat kental!',tanggal:'18 Mar 2024'}]
+  },
+  {
+    id:'4', nama:'Pantai Bidadari Putih', kategori:'Pantai',
+    harga:'Rp 10.000', hargaAngka:10000,
+    lokasi:'Desa Putih Doh, Kec. Cukuh Balak, Tanggamus',
+    deskripsi:'Pantai dengan hamparan pasir putih, pemandangan pegunungan, serta lingkungan hijau khas pesisir Tanggamus.',
+    emoji:'🏖️', warna:'#00838F', warnaLight:'rgba(0,131,143,.12)',
+    fasilitas:['Area Camping','Snorkeling','Toilet','Parkir','Warung'],
+    rating:4.6, jamBuka:'24 Jam',
+    mapX:80, mapY:72,
+    pinX:305, pinY:240,
+    rute: {
+      jarak:'18.3 km', waktu:'38 menit', kondisi:'Perlu Hati-hati',
+      steps:[
+        {icon:'📍', type:'start', title:'Lokasi Anda Saat Ini', dist:'Titik keberangkatan'},
+        {icon:'⬇️', type:'road', title:'Ikuti Jl. Raya Gisting ke arah Selatan', dist:'± 5.2 km'},
+        {icon:'↪️', type:'road', title:'Belok kiri ke Jl. Cukuh Balak', dist:'± 8.4 km'},
+        {icon:'⬇️', type:'road', title:'Turun melewati area perbukitan', dist:'± 3.9 km'},
+        {icon:'↗️', type:'road', title:'Belok ke Jl. Pantai Bidadari', dist:'± 0.8 km'},
+        {icon:'🏁', type:'dest', title:'Tiba di Pantai Bidadari Putih', dist:'Sampai tujuan'},
+      ],
+      routePoints: [[40,260],[80,290],[130,295],[200,295],[260,280],[300,250],[305,240]]
+    },
+    ulasan:[{nama:'Herman',rating:5,komentar:'Pantainya masih bersih dan alami!',tanggal:'2 Jun 2024'}]
+  },
+  {
+    id:'5', nama:'Bukit Idaman Gisting', kategori:'Alam',
+    harga:'Rp 5.000', hargaAngka:5000,
+    lokasi:'Pekon Gisting Atas, Tanggamus',
+    deskripsi:'Bukit dengan spot foto Instagramable berlatar pemandangan gunung dan lembah yang indah.',
+    emoji:'⛰️', warna:'#388E3C', warnaLight:'rgba(56,142,60,.12)',
+    fasilitas:['Spot Foto','Ayunan','Gardu Pandang','Parkir','Warung Kopi'],
+    rating:4.5, jamBuka:'06.00 – 18.00 WIB',
+    mapX:20, mapY:22,
+    pinX:65, pinY:55,
+    rute: {
+      jarak:'3.5 km', waktu:'10 menit', kondisi:'Baik',
+      steps:[
+        {icon:'📍', type:'start', title:'Lokasi Anda Saat Ini', dist:'Titik keberangkatan'},
+        {icon:'↖️', type:'road', title:'Ke arah Barat Laut Jl. Raya Gisting', dist:'± 1.5 km'},
+        {icon:'⬆️', type:'road', title:'Naik ke Jl. Gisting Atas', dist:'± 1.8 km'},
+        {icon:'🏁', type:'dest', title:'Tiba di Bukit Idaman Gisting', dist:'Sampai tujuan'},
+      ],
+      routePoints: [[40,260],[55,200],[58,140],[60,90],[65,55]]
+    },
+    ulasan:[{nama:'Fauzi',rating:5,komentar:'View-nya keren banget!',tanggal:'8 Jun 2024'}]
+  },
+  {
+    id:'6', nama:'Dam Margo Tirto', kategori:'Budaya',
+    harga:'Gratis', hargaAngka:0,
+    lokasi:'Pekon Gisting Bawah, Kec. Gisting, Tanggamus',
+    deskripsi:'Peninggalan Belanda tahun 1930 yang kini jadi destinasi wisata sejarah dengan kolam renang anak berair alami.',
+    emoji:'🏛️', warna:'#5D4037', warnaLight:'rgba(93,64,55,.12)',
+    fasilitas:['Kolam Renang Anak','Wahana Bebek Air','Saung Santai','Kuliner'],
+    rating:4.7, jamBuka:'08.00 – 17.00 WIB',
+    mapX:48, mapY:65,
+    pinX:175, pinY:215,
+    rute: {
+      jarak:'1.2 km', waktu:'4 menit', kondisi:'Sangat Baik',
+      steps:[
+        {icon:'📍', type:'start', title:'Lokasi Anda Saat Ini', dist:'Titik keberangkatan'},
+        {icon:'⬆️', type:'road', title:'Lurus di Jl. Raya Gisting', dist:'± 0.8 km'},
+        {icon:'↪️', type:'road', title:'Belok kanan ke Jl. Dam Margo Tirto', dist:'± 0.4 km'},
+        {icon:'🏁', type:'dest', title:'Tiba di Dam Margo Tirto', dist:'Sampai tujuan'},
+      ],
+      routePoints: [[40,260],[80,200],[130,195],[160,200],[175,215]]
+    },
+    ulasan:[{nama:'Hana',rating:4,komentar:'Sejarahnya menarik!',tanggal:'1 Jun 2024'},{nama:'Doni',rating:5,komentar:'Murah meriah dan bersejarah.',tanggal:'22 Mei 2024'}]
+  }
+];
+
+let currentTab=-1, pageStack=[], selectedKat='Semua', favSet=new Set(), currentDetailId=null, currentMapPin=null, reviewMap={}, currentMapsId=null, routeShown=false;
+dataWisata.forEach(w=>{ reviewMap[w.id]=[...w.ulasan]; });
+
+function stars(r,sz=13){let s='';for(let i=1;i<=5;i++)s+=`<span style="color:#FFC107;font-size:${sz}px">${i<=r?'★':'☆'}</span>`;return s;}
+function starsHtml(r){return`<span class="stars">${'★'.repeat(Math.floor(r))}${'☆'.repeat(5-Math.floor(r))}</span>`;}
+function wisataCardHtml(w){
+  return`<div class="wisata-card" onclick="openDetail('${w.id}')">
+    <div class="wc-thumb" style="background:${w.warnaLight}">${w.emoji}</div>
+    <div class="wc-body">
+      <div class="wc-name">${w.nama}</div>
+      <div class="wc-meta">📍 ${w.kategori}</div>
+      <div class="wc-row"><span class="wc-price">${w.harga}</span><span class="wc-rating">${starsHtml(w.rating)} ${w.rating}</span></div>
+    </div>
+  </div>`;
+}
+
+function showPage(id,push=true){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  const p=document.getElementById(id);
+  if(p)p.classList.remove('hidden');
+  if(push)pageStack.push(id);
+}
+function goBack(){
+  if(pageStack.length>1){
+    pageStack.pop();
+    const prev=pageStack[pageStack.length-1];
+    showPage(prev,false);
+    const mainPages=['page-beranda','page-wisata','page-peta','page-tentang'];
+    document.getElementById('bottom-nav').style.display=mainPages.includes(prev)?'flex':'none';
+  }
+}
+function switchTab(idx){
+  currentTab=idx;
+  const tabs=['page-beranda','page-wisata','page-peta','page-tentang'];
+  showPage(tabs[idx]);
+  pageStack=[tabs[idx]];
+  document.querySelectorAll('.nav-item').forEach((n,i)=>n.classList.toggle('active',i===idx));
+  document.getElementById('bottom-nav').style.display='flex';
+  if(idx===1)renderWisata();
+  if(idx===2)renderMap();
+}
+
+function togglePass(){const i=document.getElementById('login-pass');i.type=i.type==='password'?'text':'password';}
+function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value.trim();
+  const errEl=document.getElementById('login-error');
+  const errTxt=document.getElementById('login-error-text');
+  errEl.style.display='none';
+  if(!email||!pass){errTxt.textContent='Email dan password tidak boleh kosong.';errEl.style.display='flex';return;}
+  if(!email.includes('@')){errTxt.textContent='Format email tidak valid.';errEl.style.display='flex';return;}
+  if(email!=='tes123@gmail.com'||pass!=='tes123'){errTxt.textContent='Email atau password salah.';errEl.style.display='flex';return;}
+  const btn=document.getElementById('login-btn-text').parentElement;
+  btn.innerHTML='<div style="width:20px;height:20px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite"></div>';
+  setTimeout(()=>{btn.innerHTML='<span id="login-btn-text">Masuk</span>';showSplash2();},1200);
+}
+function showSplash2(){
+  showPage('page-splash');
+  document.getElementById('bottom-nav').style.display='none';
+  renderBeranda();
+  setTimeout(()=>switchTab(0),2500);
+}
+
+function renderBeranda(){
+  const list=document.getElementById('rekomendasi-list');
+  list.innerHTML=dataWisata.filter(w=>w.rating>=4.7).slice(0,4).map(w=>`<div style="margin-bottom:10px">${wisataCardHtml(w)}</div>`).join('');
+}
+function berandaSearch(q){
+  const sr=document.getElementById('search-results'),main=document.getElementById('beranda-main');
+  if(!q.trim()){sr.style.display='none';main.style.display='block';return;}
+  sr.style.display='block';main.style.display='none';
+  const results=dataWisata.filter(w=>w.nama.toLowerCase().includes(q.toLowerCase())||w.lokasi.toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('search-label').textContent=`Hasil pencarian "${q}"`;
+  const noEl=document.getElementById('search-no'),cardsEl=document.getElementById('search-cards');
+  noEl.style.display=results.length===0?'block':'none';
+  cardsEl.innerHTML=results.map(w=>`<div style="margin-bottom:10px">${wisataCardHtml(w)}</div>`).join('');
+}
+function goWisataKat(kat){selectedKat=kat;switchTab(1);}
+
+function renderChips(){
+  const kats=['Semua','Alam','Budaya','Pantai','Agrowisata'];
+  document.getElementById('kat-chips').innerHTML=kats.map(k=>`<div class="chip ${k===selectedKat?'active':''}" onclick="selectKat('${k}')">${k}</div>`).join('');
+}
+function selectKat(k){selectedKat=k;renderWisata();}
+function renderWisata(){
+  renderChips();
+  const q=(document.getElementById('wisata-search')?.value||'').toLowerCase();
+  const filtered=dataWisata.filter(w=>{
+    const matchK=selectedKat==='Semua'||w.kategori===selectedKat;
+    const matchS=!q||w.nama.toLowerCase().includes(q)||w.lokasi.toLowerCase().includes(q);
+    return matchK&&matchS;
+  });
+  document.getElementById('wisata-count').textContent=`${filtered.length} tempat ditemukan`;
+  const list=document.getElementById('wisata-list');
+  list.innerHTML=filtered.length===0?`<div style="text-align:center;padding:40px 0"><div style="font-size:48px">🔍</div><div style="color:#aaa;margin-top:12px">Tidak ada wisata ditemukan</div></div>`:filtered.map(w=>`<div style="margin-bottom:10px">${wisataCardHtml(w)}</div>`).join('');
+}
+function openFilter(){
+  const kats=['Semua Kategori','Alam','Budaya','Pantai','Agrowisata'],icons=['🗂️','🌿','🏛️','🏖️','🌱'];
+  const sheet=document.createElement('div');sheet.id='filter-sheet';
+  sheet.style.cssText='position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:300;display:flex;align-items:flex-end';
+  sheet.innerHTML=`<div style="background:#fff;border-radius:24px 24px 0 0;width:100%;padding:20px;box-shadow:0 -8px 32px rgba(0,0,0,.15)">
+    <div style="text-align:center;font-weight:700;font-size:16px;color:#1B4332;margin-bottom:16px">Filter Kategori</div>
+    ${kats.map((k,i)=>{const val=i===0?'Semua':k;const sel=val===selectedKat;return`<div onclick="selectKat('${val}');closeSheet()" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;cursor:pointer;margin-bottom:4px;background:${sel?'rgba(45,106,79,.1)':'transparent'}"><span style="font-size:22px">${icons[i]}</span><span style="flex:1;font-size:14px;font-weight:${sel?'700':'400'};color:${sel?'#2D6A4F':'#333'}">${k}</span>${sel?'<span style="color:#2D6A4F">✓</span>':''}</div>`;}).join('')}
+  </div>`;
+  sheet.onclick=(e)=>{if(e.target===sheet)closeSheet();};
+  document.querySelector('.screen').appendChild(sheet);
+}
+function closeSheet(){const s=document.getElementById('filter-sheet');if(s)s.remove();}
+
+function renderMap(){
+  const pins=document.getElementById('map-pins');
+  pins.innerHTML=dataWisata.map(item=>`<div class="map-pin" id="pin-${item.id}" style="left:${item.mapX}%;top:${item.mapY}%" onclick="selectMapPin('${item.id}')"><span class="pin-emoji">${item.emoji}</span><span class="pin-label">${item.nama.split(' ').slice(0,3).join(' ')}</span></div>`).join('');
+  document.getElementById('map-mini-list').innerHTML=dataWisata.map(w=>`<div class="map-mini-card" onclick="selectMapPin('${w.id}')"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:20px">${w.emoji}</span><span style="font-size:11px;font-weight:700;color:#1B4332;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${w.nama}</span></div><div style="font-size:11px;font-weight:700;color:#2D6A4F">${w.harga}</div></div>`).join('');
+}
+function selectMapPin(id){
+  currentMapPin=id;
+  const item=dataWisata.find(w=>w.id===id);
+  document.querySelectorAll('.map-pin').forEach(p=>p.classList.remove('selected'));
+  const pin=document.getElementById('pin-'+id);if(pin)pin.classList.add('selected');
+  const card=document.getElementById('map-info');card.className='map-info-card show';
+  document.getElementById('map-info-thumb').textContent=item.emoji;
+  document.getElementById('map-info-thumb').style.background=item.warnaLight;
+  document.getElementById('map-info-name').textContent=item.nama;
+  document.getElementById('map-info-lokasi').textContent=item.lokasi;
+  document.getElementById('map-info-harga').textContent=item.harga;
+}
+
+// ===== DETAIL =====
+function openDetail(id){
+  currentDetailId=id;
+  const item=dataWisata.find(w=>w.id===id);
+  const reviews=reviewMap[id];
+  const hero=document.getElementById('detail-hero');
+  hero.style.background=`linear-gradient(180deg,${item.warna}99,${item.warna})`;
+  document.getElementById('detail-emoji').textContent=item.emoji;
+  document.getElementById('fav-btn').textContent=favSet.has(id)?'❤️':'🤍';
+  const allRatings=reviews.map(r=>r.rating);
+  const avgR=(allRatings.reduce((a,b)=>a+b,0)/allRatings.length).toFixed(1);
+  let barHtml='';
+  for(let s=5;s>=1;s--){const cnt=reviews.filter(r=>Math.round(r.rating)===s).length;const pct=reviews.length?(cnt/reviews.length)*100:0;barHtml+=`<div class="bar-row"><span>${s}★</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span>${Math.round(pct)}%</span></div>`;}
+  const reviewHtml=reviews.map(r=>`<div class="review-item"><div class="review-item-top"><div class="review-avatar">${r.nama[0]}</div><div style="flex:1"><div class="review-name">${r.nama}</div><div class="review-date">${r.tanggal}</div></div><div>${stars(r.rating,13)}</div></div><div class="review-text">${r.komentar}</div></div>`).join('');
+
+  document.getElementById('detail-content').innerHTML=`
+    <div class="detail-name">${item.nama}<span class="detail-kat-badge" style="background:${item.warnaLight};color:${item.warna};border:1px solid ${item.warna}33">${item.kategori}</span></div>
+    <div class="detail-rating">${stars(item.rating,16)}<span style="font-weight:600;color:#333">${item.rating} / 5.0</span><span style="font-size:12px;color:#aaa">(${reviews.length} ulasan)</span><span style="margin-left:auto;font-weight:700;font-size:15px;color:${item.hargaAngka===0?'#388E3C':'#2D6A4F'}">${item.harga}</span></div>
+    <div class="divider"></div>
+    <div class="info-row"><span class="info-ico">📍</span><div class="info-content"><div class="info-lbl">Lokasi</div><div class="info-val">${item.lokasi}</div></div></div>
+    <div class="info-row"><span class="info-ico">🕐</span><div class="info-content"><div class="info-lbl">Jam Buka</div><div class="info-val">${item.jamBuka}</div></div></div>
+    <div class="info-row"><span class="info-ico">🎟️</span><div class="info-content"><div class="info-lbl">Harga Tiket</div><div class="info-val" style="font-weight:700;color:${item.hargaAngka===0?'#388E3C':'#2D6A4F'}">${item.harga}</div></div></div>
+    <div class="divider"></div>
+    <div class="section-sub">Deskripsi</div>
+    <p style="font-size:13px;color:#666;line-height:1.8">${item.deskripsi}</p>
+    <div class="divider"></div>
+    <div class="section-sub">Fasilitas</div>
+    <div class="fasilitas-wrap">${item.fasilitas.map(f=>`<span class="fas-chip" style="background:${item.warnaLight};color:${item.warna};border-color:${item.warna}33">${f}</span>`).join('')}</div>
+    <div class="divider"></div>
+    <!-- TOMBOL LIHAT PETA & RUTE -->
+    <div style="display:flex;gap:8px;margin-bottom:4px">
+      <button class="btn-peta" style="flex:1" onclick="openMapsPage('${id}')">🗺️ Lihat Peta & Rute</button>
+    </div>
+    <div class="divider"></div>
+    <div class="section-sub">Rating & Ulasan</div>
+    <div class="review-summary"><div style="text-align:center"><div class="review-big-num">${avgR}</div><div class="review-big-stars">${stars(Math.round(avgR),16)}</div><div style="font-size:11px;color:#aaa;margin-top:2px">${reviews.length} ulasan</div></div><div style="flex:1">${barHtml}</div></div>
+    <div class="review-form">
+      <div style="font-size:14px;font-weight:700;color:#1B4332;margin-bottom:8px">Tulis Ulasan Anda</div>
+      <div style="font-size:12px;color:#aaa;margin-bottom:6px">Pilih Rating:</div>
+      <div class="star-select" id="star-select-${id}">${[1,2,3,4,5].map(i=>`<span onclick="setRating(${i},'${id}')" id="star-${id}-${i}">⭐</span>`).join('')}</div>
+      <textarea class="review-textarea" id="review-text-${id}" placeholder="Ceritakan pengalamanmu di sini..."></textarea>
+      <button class="btn-submit" onclick="submitReview('${id}')">Kirim Ulasan</button>
+    </div>
+    <div style="font-size:14px;font-weight:700;color:#1B4332;margin-bottom:10px">Semua Ulasan (${reviews.length})</div>
+    <div id="all-reviews-${id}">${reviewHtml}</div>
+    <div style="height:20px"></div>
+  `;
+  window['_rating_'+id]=0;
+  updateStars(id);
+  showPage('page-detail');
+  document.getElementById('bottom-nav').style.display='none';
+}
+function toggleFav(){if(!currentDetailId)return;favSet.has(currentDetailId)?favSet.delete(currentDetailId):favSet.add(currentDetailId);document.getElementById('fav-btn').textContent=favSet.has(currentDetailId)?'❤️':'🤍';}
+function setRating(val,id){window['_rating_'+id]=val;updateStars(id);}
+function updateStars(id){const r=window['_rating_'+id]||0;for(let i=1;i<=5;i++){const s=document.getElementById(`star-${id}-${i}`);if(s)s.style.opacity=i<=r?'1':'0.3';}}
+function submitReview(id){
+  const r=window['_rating_'+id]||0;
+  const txt=document.getElementById(`review-text-${id}`)?.value.trim();
+  if(!r){showToast('Pilih rating terlebih dahulu!');return;}
+  if(!txt){showToast('Tulis ulasan terlebih dahulu!');return;}
+  const newReview={nama:'Anda',rating:r,komentar:txt,tanggal:new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})};
+  reviewMap[id].unshift(newReview);
+  document.getElementById(`review-text-${id}`).value='';
+  window['_rating_'+id]=0;updateStars(id);
+  const reviewsEl=document.getElementById(`all-reviews-${id}`);
+  if(reviewsEl)reviewsEl.innerHTML=reviewMap[id].map(rev=>`<div class="review-item"><div class="review-item-top"><div class="review-avatar">${rev.nama[0]}</div><div style="flex:1"><div class="review-name">${rev.nama}</div><div class="review-date">${rev.tanggal}</div></div><div>${stars(rev.rating,13)}</div></div><div class="review-text">${rev.komentar}</div></div>`).join('');
+  showToast('Ulasan berhasil dikirim! ✅');
+}
+
+// ===== MAPS PAGE =====
+function openMapsPage(id){
+  currentMapsId=id;
+  routeShown=false;
+  const item=dataWisata.find(w=>w.id===id);
+  document.getElementById('maps-title').textContent=item.nama;
+  document.getElementById('maps-sub').textContent=item.lokasi;
+  document.getElementById('maps-dest-thumb').textContent=item.emoji;
+  document.getElementById('maps-dest-thumb').style.background=item.warnaLight;
+  document.getElementById('maps-dest-name').textContent=item.nama;
+  document.getElementById('maps-dest-sub').textContent=item.lokasi;
+  document.getElementById('maps-dest-price').textContent=item.harga;
+  document.getElementById('maps-dest-price').style.color=item.hargaAngka===0?'#388E3C':'#2D6A4F';
+  document.getElementById('route-stats').style.display='none';
+  document.getElementById('route-steps').style.display='none';
+  document.getElementById('btn-rute').textContent='🗺️ Tampilkan Rute';
+  drawStaticMap(item);
+  showPage('page-maps');
+  document.getElementById('bottom-nav').style.display='none';
+}
+
+function drawStaticMap(item){
+  const layer=document.getElementById('pin-layer');
+  const routeLayer=document.getElementById('route-layer');
+  routeLayer.innerHTML='';
+  // My location pin
+  layer.innerHTML=`
+    <circle cx="40" cy="260" r="10" fill="rgba(33,150,243,.25)" class="my-loc-pulse"/>
+    <circle cx="40" cy="260" r="6" fill="#2196F3"/>
+    <circle cx="40" cy="260" r="3" fill="#fff"/>
+    <text x="52" y="264" font-size="9" fill="#1565C0" font-weight="bold">Lokasi Saya</text>
+    <!-- Destination pin -->
+    <circle cx="${item.pinX}" cy="${item.pinY}" r="14" fill="${item.warna}" opacity="0.2"/>
+    <circle cx="${item.pinX}" cy="${item.pinY}" r="10" fill="${item.warna}"/>
+    <text x="${item.pinX}" y="${item.pinY+4}" font-size="11" text-anchor="middle" fill="#fff">${item.emoji}</text>
+    <rect x="${item.pinX-30}" y="${item.pinY-32}" width="60" height="18" rx="5" fill="#fff" opacity="0.9"/>
+    <text x="${item.pinX}" y="${item.pinY-20}" font-size="8" text-anchor="middle" fill="${item.warna}" font-weight="bold">${item.nama.split(' ').slice(0,3).join(' ')}</text>
+  `;
+}
+
+function startRoute(){
+  if(routeShown){showToast('Rute sudah ditampilkan!');return;}
+  const item=dataWisata.find(w=>w.id===currentMapsId);
+  const rute=item.rute;
+  const loadingEl=document.getElementById('route-loading');
+  const loadingText=document.getElementById('route-loading-text');
+  const msgs=['Mendeteksi lokasi Anda...','Mencari rute terbaik...','Menghitung jarak & waktu...','Menyiapkan petunjuk arah...'];
+  let mi=0;
+  loadingEl.style.display='flex';
+  loadingText.textContent=msgs[0];
+  const iv=setInterval(()=>{mi++;if(mi<msgs.length)loadingText.textContent=msgs[mi];else{clearInterval(iv);loadingEl.style.display='none';renderRoute(item);}},700);
+}
+
+function renderRoute(item){
+  routeShown=true;
+  const rute=item.rute;
+  const pts=rute.routePoints;
+
+  // Draw animated route
+  const pathStr='M'+pts.map(p=>p.join(',')).join(' L');
+  const routeLayer=document.getElementById('route-layer');
+  routeLayer.innerHTML=`
+    <!-- Shadow route -->
+    <path d="${pathStr}" stroke="rgba(0,0,0,.1)" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Main route -->
+    <path d="${pathStr}" stroke="#2196F3" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" class="route-path"/>
+    <!-- Direction arrows along route -->
+    ${pts.slice(0,-1).map((p,i)=>{
+      const nx=pts[i+1];
+      const mx=(p[0]+nx[0])/2, my=(p[1]+nx[1])/2;
+      const angle=Math.atan2(nx[1]-p[1],nx[0]-p[0])*180/Math.PI;
+      return`<g transform="translate(${mx},${my}) rotate(${angle})"><polygon points="-5,-3 5,0 -5,3" fill="#1565C0" opacity="0.7"/></g>`;
+    }).join('')}
+    <!-- Start circle -->
+    <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="8" fill="#fff" stroke="#2196F3" stroke-width="2.5"/>
+    <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="#2196F3"/>
+    <!-- Dest circle -->
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="12" fill="${item.warna}" opacity="0.25"/>
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="8" fill="${item.warna}"/>
+    <text x="${pts[pts.length-1][0]}" y="${pts[pts.length-1][1]+4}" font-size="9" text-anchor="middle" fill="#fff">${item.emoji}</text>
+    <!-- Distance label on route midpoint -->
+    <rect x="${(pts[0][0]+pts[pts.length-1][0])/2-22}" y="${(pts[0][1]+pts[pts.length-1][1])/2-11}" width="44" height="16" rx="8" fill="#1565C0" opacity="0.85"/>
+    <text x="${(pts[0][0]+pts[pts.length-1][0])/2}" y="${(pts[0][1]+pts[pts.length-1][1])/2+4}" font-size="9" text-anchor="middle" fill="#fff" font-weight="bold">${rute.jarak}</text>
+  `;
+
+  // Stats
+  document.getElementById('stat-jarak').textContent=rute.jarak;
+  document.getElementById('stat-waktu').textContent=rute.waktu;
+  document.getElementById('stat-kondisi').textContent=rute.kondisi;
+  document.getElementById('route-stats').style.display='flex';
+
+  // Steps
+  const stepsHtml=rute.steps.map(s=>`
+    <div class="route-step">
+      <div class="step-dot ${s.type}">${s.icon}</div>
+      <div class="step-text"><div class="step-title">${s.title}</div><div class="step-dist">${s.dist}</div></div>
+    </div>
+  `).join('');
+  document.getElementById('route-steps').innerHTML=stepsHtml;
+  document.getElementById('route-steps').style.display='block';
+  document.getElementById('btn-rute').textContent='✅ Rute Aktif — Mulai Navigasi';
+  showToast('Rute berhasil ditemukan! 🗺️');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function updateClock(){const now=new Date();document.getElementById('status-time').textContent=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');}
+updateClock();setInterval(updateClock,60000);
+
+renderBeranda();
+showPage('page-splash');
+setTimeout(()=>showPage('page-login'),2500);
+</script>
+</body>
+</html>
